@@ -28,3 +28,4 @@ $router->group('', function (Router $router) use ($config) {
         });
     }
 }, [SecurityHeadersMiddleware::class]);
+
