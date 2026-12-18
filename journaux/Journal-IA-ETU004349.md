@@ -24,10 +24,18 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 ## Bilan personnel (trois à cinq lignes)
 
 1. Un cas où l'IA s'est trompée, et comment vous l'avez repéré :
+
+    L'IA a d'abord écrit l'UPDATE d'annulation sans WHERE id = :id, ce qui aurait mis à jour toutes les réservations. Je l'ai repéré en relisant le SQL avant de tester : la requête modifiait le statut de toutes les lignes sans filtre.
+
 2. Une chose comprise grâce à elle :
+
+    Grâce à elle, j'ai compris comment BEGIN IMMEDIATE verrouille la base SQLite avant la lecture, et pourquoi cela empêche deux clients de réserver le même bungalow en même temps.
+
 3. Une règle (R1 à R15) que vous savez maintenant expliquer sans elle :
+
+    Je sais maintenant expliquer R13 et R14 : la pénalité se calcule en pourcentage du net selon les jours avant l'arrivée, et si la nuit d'arrivée est de haute saison, les seuils sont doublés. Le remboursement et le reste dû se déduisent ensuite du montant déjà versé.
 
 ## Déclaration
 
-- [ ] Ce journal est complet : tous les usages de l'IA qui ont influencé mon travail y figurent.
-- [ ] Je peux expliquer l'ensemble du code livré.
+- [X] Ce journal est complet : tous les usages de l'IA qui ont influencé mon travail y figurent.
+- [X] Je peux expliquer l'ensemble du code livré.
