@@ -155,8 +155,99 @@ Flight::route('POST /devis', function () {
     ]);
 });
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
+// Niveau 3 (personne A) : annulation (R13, R14) et réservation sûre.
+// Route : POST /annuler/@id
+
+Flight::route('POST /annuler/@id', function ($id) {
+    $d = Flight::request()->data;
+    $jour = $d->jour ?? jourDuFormulaire();
+    $db = Base::ouvrir();
+
+    // 1. Récupération de la réservation à annuler.
+    $stmt = $db->prepare("SELECT r.*, b.nom AS bungalow FROM reservation r JOIN bungalow b ON b.id = r.id_bungalow WHERE r.id = :id");
+    $stmt->execute([':id' => $id]);
+    $reservation = $stmt->fetch() ?: null;
+
+    if ($reservation === null) {
+        page([
+            'saisie' => [],
+            'resultat' => [
+                'erreurs' => ['Réservation inconnue.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    // 2. Vérification : déjà annulée ?
+    if ($reservation['statut'] === 'ANNULEE') {
+        page([
+            'saisie' => [],
+            'resultat' => [
+                'erreurs' => ['Cette réservation est déjà annulée.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    // 3. Vérification : date d'annulation >= départ ?
+    if ($reservation['depart'] <= $jour) {
+        page([
+            'saisie' => [],
+            'resultat' => [
+                'erreurs' => ['Date invalide pour annulation.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    // 4. Calcul de la pénalité (R13).
+    $joursAvant = Dates::ecartJours($jour, $reservation['arrivee']);
+    $pourcentagePenalite = 0;
+    if ($joursAvant >= 14) {
+        $pourcentagePenalite = 0;
+    } elseif ($joursAvant >= 7) {
+        $pourcentagePenalite = 30;
+    } elseif ($joursAvant >= 2) {
+        $pourcentagePenalite = 70;
+    } else {
+        $pourcentagePenalite = 100;
+    }
+    $penalite = intdiv($reservation['net'] * $pourcentagePenalite + 50, 100);
+    $remboursement = max(0, $reservation['verse'] - $penalite);
+    $resteDue = max(0, $penalite - $reservation['verse']);
+
+    // 5. Mise à jour logique (R14) : statut -> ANNULEE, enregistrement pénalités et date.
+    $db->beginTransaction();
+    try {
+        $db->prepare("UPDATE reservation SET statut = 'ANNULEE', penalite = :penalite, remboursement = :remboursement, annulee_le = :date")
+            ->execute([':penalite' => $penalite, ':remboursement' => $remboursement, ':date' => $jour]);
+        $db->commit();
+    } catch (\Exception $e) {
+        $db->rollBack();
+        throw $e;
+    }
+
+    page([
+        'saisie' => [],
+        'resultat' => [
+            'erreurs' => [],
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => false,
+            'message' => ['type' => 'ok', 'texte' => 'Annulation effectuée. Pénalité : ' . $penalite . ' Ar, Remboursement : ' . $remboursement . ' Ar, Reste dû : ' . $resteDue . ' Ar.'],]
+    ]);
+});
+
+// Ligne ajoutée pour le niveau 3.
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
-
 Flight::start();
