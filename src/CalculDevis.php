@@ -84,7 +84,7 @@ final class CalculDevis
 
         // 7. Préparation des lignes destinées à l'affichage.
         $lignes = [
-            ['Nombre de nuits', $nombreNuits],
+            ['Nombre de nuits', $nombreNuits . ' nuit(s)'],
             ['Sous-total', $sousTotal],
             [
                 'Remise (' . $remise['type'] . ' - '

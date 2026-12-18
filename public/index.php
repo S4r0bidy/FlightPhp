@@ -5,8 +5,8 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\CalculDevis;
 use Bungalows\Disponibilite;
-use Bungalows\PrixNuits;
 use Bungalows\SejourMinimal;
 use Bungalows\ValidationDemande;
 
@@ -99,7 +99,7 @@ Flight::route('POST /devis', function () {
         return;
     }
 
-    // 3. Vérification de la disponibilité.
+    // 3. Séjour minimal (R7) et disponibilité (R2), ensemble.
     $disponibilite = new Disponibilite($db);
 
     $verification = $disponibilite->verifier(
@@ -108,11 +108,16 @@ Flight::route('POST /devis', function () {
         $d['depart']
     );
 
-    if (!$verification['disponible']) {
+    $erreurs = array_merge(
+        SejourMinimal::valider($d['arrivee'], $d['depart']),
+        $verification['erreurs']
+    );
+
+    if ($erreurs !== []) {
         page([
             'saisie' => $saisie,
             'resultat' => [
-                'erreurs' => $verification['erreurs'],
+                'erreurs' => $erreurs,
                 'lignes' => [],
                 'detail' => [],
                 'reservable' => false,
@@ -144,7 +149,8 @@ Flight::route('POST /devis', function () {
             'taxe' => $devis['taxe'],
             'total' => $devis['total'],
             'acompte' => $devis['acompte'],
-            'reservable' => true,
+            // La route POST /reserver n'existe pas encore (niveau 3).
+            'reservable' => false,
         ],
     ]);
 });
