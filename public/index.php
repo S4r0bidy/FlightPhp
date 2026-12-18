@@ -62,52 +62,89 @@ Flight::route('POST /devis', function () {
     $d = demande();
     $jour = jourDuFormulaire();
     $db = Base::ouvrir();
-    $stmt = $db->prepare('SELECT id, nom, capacite, prix_base FROM bungalow WHERE id = :id');
-    $stmt->execute([':id' => $d['id_bungalow']]);
+
+    // 1. Récupération du bungalow.
+    $stmt = $db->prepare("
+        SELECT id, nom, capacite, prix_base
+        FROM bungalow
+        WHERE id = :id
+    ");
+
+    $stmt->execute([
+        ':id' => $d['id_bungalow'],
+    ]);
+
     $bungalow = $stmt->fetch() ?: null;
 
-    $erreurs = ValidationDemande::valider($d, $bungalow, $jour);
-    // R7 et R2 : contrôlés seulement si la demande est valide.
-    if ($erreurs === []) {
-        $disponibilite = (new Disponibilite($db))->verifier(
-            $d['id_bungalow'],
-            $d['arrivee'],
-            $d['depart']
-        );
-        $erreurs = array_merge(
-            SejourMinimal::valider($d['arrivee'], $d['depart']),
-            $disponibilite['erreurs']
-        );
-    }
     $saisie = $d + ['jour' => $jour];
+
+    // 2. Validation de la demande.
+    $erreurs = ValidationDemande::valider(
+        $d,
+        $bungalow,
+        $jour
+    );
 
     if ($erreurs !== []) {
         page([
             'saisie' => $saisie,
-            'resultat' => ['erreurs' => $erreurs, 'lignes' => [], 'detail' => [], 'reservable' => false],
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
         ]);
+
         return;
     }
 
-    // R5, R6 : prix de chaque nuit et sous-total.
-    $prixNuits = PrixNuits::prixNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart']);
-    $detail = [];
-    $sousTotal = 0;
-    foreach ($prixNuits as $nuit => $prix) {
-        $detail[] = [$nuit, $prix];
-        $sousTotal += $prix;
+    // 3. Vérification de la disponibilité.
+    $disponibilite = new Disponibilite($db);
+
+    $verification = $disponibilite->verifier(
+        $d['id_bungalow'],
+        $d['arrivee'],
+        $d['depart']
+    );
+
+    if (!$verification['disponible']) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $verification['erreurs'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+
+        return;
     }
 
+    // 4. Calcul du devis complet.
+    $calculDevis = new CalculDevis($db);
+
+    $devis = $calculDevis->calculer(
+        $d,
+        $bungalow,
+        $jour
+    );
+
+    // 5. Affichage du devis.
     page([
         'saisie' => $saisie,
         'resultat' => [
             'erreurs' => [],
-            'lignes' => [
-                ['Nuits', count($prixNuits) . ' nuit(s)'],
-                ['Sous-total', $sousTotal],
-            ],
-            'detail' => $detail,
-            'reservable' => false,
+            'lignes' => $devis['lignes'],
+            'detail' => $devis['detail'],
+            'sous_total' => $devis['sous_total'],
+            'remise' => $devis['remise'],
+            'net' => $devis['net'],
+            'taxe' => $devis['taxe'],
+            'total' => $devis['total'],
+            'acompte' => $devis['acompte'],
+            'reservable' => true,
         ],
     ]);
 });
