@@ -15,6 +15,10 @@
 
 Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 
+- `ValidationDemande.php` : valide une demande de séjour (R1 dates, R3 capacité, R4 durée et au moins un adulte) et retourne la liste des refus.
+
+- `Disponibilite.php` : vérifie qu'un bungalow est libre sur la période (R2), en comptant les réservations CONFIRMEE et les fermetures en conflit.
+
 ## Cas limites repérés (au moins 5)
 
 | N° | Exigence | Cas limite | Décision prise | Comment vérifié |
@@ -43,11 +47,11 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 
 2. **Question 2 (à noter dans `NOTES.md`).** Pourquoi la disponibilité doit-elle accepter une arrivée le jour d'un départ ? Donnez un exemple de la vie réelle.
 
-Un séjour occupe les nuits de `[arrivée, départ[`. La nuit du départ n'est donc pas occupée. Une arrivée le jour d'un départ ne crée pas de nuit commune, donc pas de conflit.
+    Un séjour occupe les nuits de `[arrivée, départ[`. La nuit du départ n'est donc pas occupée. Une arrivée le jour d'un départ ne crée pas de nuit commune, donc pas de conflit.
 
-Exemple : un client quitte le bungalow le 14 janvier au matin. Un autre arrive le 14 janvier. Le ménage se fait dans la journée. Le bungalow est bien disponible.
+    Exemple : un client quitte le bungalow le 14 janvier au matin. Un autre arrive le 14 janvier. Le ménage se fait dans la journée. Le bungalow est bien disponible.
 
-Dans le code, la condition depart > arrivee (14 > 14) est fausse, donc Disponibilite::verifier() ne compte aucun conflit.
+    Dans le code, la condition depart > arrivee (14 > 14) est fausse, donc Disponibilite::verifier() ne compte aucun conflit.
 
 
 ## Bogue le plus instructif
