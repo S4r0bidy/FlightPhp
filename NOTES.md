@@ -9,7 +9,7 @@
 |---|---|---|
 | 1 | 65% | 35% |
 | 2 | 45% | 55% |
-| 3 | | |
+| 3 | 45% | 55% |
 
 ## Architecture choisie
 
@@ -24,6 +24,15 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 - `PrixNuits.php` : calcule le prix de chaque nuit avec la majoration week-end (R6) et le prix de toutes les nuits d'un séjour.
 
 - `SejourMinimal.php` : calcule le minimum de nuits (5, 3 ou 1) et renvoie le refus si le séjour est trop court (R7).
+
+- `CalculAcompte.php` : calcule l'acompte (30 % du net arrondi au millier supérieur, ou net entier si arrivée dans moins de 7 jours).
+
+- `CalculDevis.php` : assemble le devis complet (nuits, sous-total, remise, net, taxe, total, acompte) en utilisant les autres classes.
+
+- `CalculRemise.php` : calcule la remise de longue durée et la remise de fidélité, puis retient la plus forte.
+
+- `CalculTaxe.php` : calcule la taxe de séjour (2 000 Ar par adulte et par nuit, sur 7 nuits max).
+
 
 ## Cas limites repérés (au moins 5)
 
