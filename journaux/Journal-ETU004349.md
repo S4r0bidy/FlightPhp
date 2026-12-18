@@ -18,7 +18,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 1 | 18/12 11h31 | 1 | Validation de la demande : dates (R1), capacité (R3), durée et adultes (R4) | `10dd9a9` | Vanille 2/4 : demande acceptable ; Ylang 2/1 : refus de capacité ; 31 nuits : refus ; arrivée passée : refus ; date invalide : refus de date seul | R à S |
-| 2 | 18/12 13h19 | 2 | Saisons, week-end, séjour minimal et prix des nuits (R5 à R7) | `832f469` | Vanille 4→7 févr. 2027 : 612 000 Ar ; Vanille 13→18 juil. 2027 : 1 350 000 Ar ; 24→27 déc. refus (5 nuits min) ; 14→16 juil. refus (3 nuits min) ; 20→23 déc. accepté | Relecture : `estWeekEnd` testait samedi/dimanche, corrigé en vendredi/samedi (format `N` = 5 et 6) |
+| 2 | 18/12 13h19 | 2 | Saisons, week-end, séjour minimal et prix des nuits (R5 à R7) | `832f469` | Vanille 4→7 févr. 2027 : 612 000 Ar ; Vanille 13→18 juil. 2027 : 1 350 000 Ar ; 24→27 déc. refus (5 nuits min) ; 14→16 juil. refus (3 nuits min) ; 20→23 déc. accepté | Relecture : `estWeekEnd` testait vendredi/samedi, corrigé en samedi/dimanche (format `N` = 6 et 7) |
 | 3 | | | | | | |
 
 ## Relectures croisées

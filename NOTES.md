@@ -19,6 +19,12 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 
 - `Disponibilite.php` : vérifie qu'un bungalow est libre sur la période (R2), en comptant les réservations CONFIRMEE et les fermetures en conflit.
 
+- Saison.php : donne le coefficient de saison d'une nuit (R5) — haute 150, moyenne 120, basse 100.
+
+- PrixNuits.php : calcule le prix de chaque nuit avec la majoration week-end (R6) et le prix de toutes les nuits d'un séjour.
+
+- SejourMinimal.php : calcule le minimum de nuits (5, 3 ou 1) et renvoie le refus si le séjour est trop court (R7).
+
 ## Cas limites repérés (au moins 5)
 
 | N° | Exigence | Cas limite | Décision prise | Comment vérifié |
