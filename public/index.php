@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\Disponibilite;
 use Bungalows\ValidationDemande;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -63,6 +64,15 @@ Flight::route('POST /devis', function () {
     $bungalow = $stmt->fetch() ?: null;
 
     $erreurs = ValidationDemande::valider($d, $bungalow, $jour);
+    // R2 : la disponibilité n'est contrôlée que si la demande est valide.
+    if ($erreurs === []) {
+        $disponibilite = (new Disponibilite($db))->verifier(
+            $d['id_bungalow'],
+            $d['arrivee'],
+            $d['depart']
+        );
+        $erreurs = $disponibilite['erreurs'];
+    }
     $saisie = $d + ['jour' => $jour];
 
     if ($erreurs !== []) {
@@ -85,7 +95,6 @@ Flight::route('POST /devis', function () {
 });
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /devis          disponibilité (R2), puis niveau 2 (tarification)
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 

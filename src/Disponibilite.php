@@ -1,11 +1,16 @@
 <?php
-
 declare(strict_types=1);
 
 namespace Bungalows;
 
 use PDO;
 
+/**
+ * Disponibilité d'un bungalow (niveau 1, personne B) : R2.
+ * Deux séjours se chevauchent s'ils ont au moins une nuit en commun.
+ * Seules les réservations CONFIRMEE comptent. Les fermetures bloquent
+ * comme des réservations, avec les mêmes bornes [debut, fin[.
+ */
 final class Disponibilite
 {
     public function __construct(
@@ -15,11 +20,10 @@ final class Disponibilite
 
     /**
      * Vérifie si un bungalow est disponible pour une période donnée.
+     * Les dates valides et l'existence du bungalow sont contrôlées avant
+     * l'appel par ValidationDemande.
      *
-     * @return array{
-     *     disponible: bool,
-     *     erreurs: list<string>
-     * }
+     * @return array{disponible: bool, erreurs: list<string>}
      */
     public function verifier(
         int $idBungalow,
@@ -27,101 +31,53 @@ final class Disponibilite
         string $depart,
         ?int $idReservation = null
     ): array {
-        $erreurs = [];
-
-        // 1. Vérifier l'identifiant du bungalow.
-        if ($idBungalow <= 0) {
-            $erreurs[] = 'Identifiant de bungalow invalide.';
-            return [
-                'disponible' => false,
-                'erreurs' => $erreurs,
-            ];
-        }
-
-        // 2. Vérifier que les dates sont valides.
-        if (Dates::lire($arrivee) === null || Dates::lire($depart) === null) {
-            $erreurs[] = 'Les dates saisies sont invalides.';
-            return [
-                'disponible' => false,
-                'erreurs' => $erreurs,
-            ];
-        }
-
-        // 3. Vérifier que le départ est après l'arrivée.
-        if ($depart <= $arrivee) {
-            $erreurs[] = 'La date de départ doit être après la date d’arrivée.';
-            return [
-                'disponible' => false,
-                'erreurs' => $erreurs,
-            ];
-        }
-
-        // 4. Vérifier que le bungalow existe.
-        $requete = $this->db->prepare(
-            'SELECT id FROM bungalow WHERE id = :id'
-        );
-
-        $requete->execute(['id' => $idBungalow]);
-
-        if ($requete->fetch() === false) {
-            $erreurs[] = 'Le bungalow demandé n’existe pas.';
-            return [
-                'disponible' => false,
-                'erreurs' => $erreurs,
-            ];
-        }
-
-        // 5. Vérifier les réservations confirmées qui se chevauchent.
+        // Une seule requête : compte les réservations confirmées en conflit
+        // et les fermetures en conflit. Deux intervalles [arrivee, depart[
+        // et [debut, fin[ se chevauchent si debut < depart et fin > arrivee.
         $sql = "
-            SELECT COUNT(*)
-            FROM reservation
-            WHERE id_bungalow = :id_bungalow
-              AND statut = 'CONFIRMEE'
-              AND arrivee < :depart
-              AND depart > :arrivee
+            SELECT
+                (SELECT COUNT(*)
+                   FROM reservation
+                  WHERE id_bungalow = :id_bungalow
+                    AND statut = 'CONFIRMEE'
+                    AND arrivee < :depart
+                    AND depart > :arrivee"
+                . ($idReservation !== null ? ' AND id <> :id_ignoree' : '') . "
+                ) AS reservations,
+                (SELECT COUNT(*)
+                   FROM fermeture
+                  WHERE id_bungalow = :id_bungalow_fermeture
+                    AND debut < :depart_fermeture
+                    AND fin > :arrivee_fermeture
+                ) AS fermetures
         ";
 
         $parametres = [
             'id_bungalow' => $idBungalow,
-            'arrivee' => $arrivee,
             'depart' => $depart,
+            'arrivee' => $arrivee,
+            'id_bungalow_fermeture' => $idBungalow,
+            'depart_fermeture' => $depart,
+            'arrivee_fermeture' => $arrivee,
         ];
-
-        // Permet d'ignorer une réservation précise.
         if ($idReservation !== null) {
-            $sql .= ' AND id <> :id_reservation';
-            $parametres['id_reservation'] = $idReservation;
+            $parametres['id_ignoree'] = $idReservation;
         }
 
         $requete = $this->db->prepare($sql);
         $requete->execute($parametres);
+        $comptes = $requete->fetch(PDO::FETCH_ASSOC) ?: [];
 
-        if ((int) $requete->fetchColumn() > 0) {
+        $erreurs = [];
+        if ((int) ($comptes['reservations'] ?? 0) > 0) {
             $erreurs[] = 'Le bungalow est déjà réservé pour cette période.';
         }
-
-        // 6. Vérifier les périodes de fermeture.
-        $requete = $this->db->prepare("
-            SELECT COUNT(*)
-            FROM fermeture
-            WHERE id_bungalow = :id_bungalow
-              AND debut < :depart
-              AND fin > :arrivee
-        ");
-
-        $requete->execute([
-            'id_bungalow' => $idBungalow,
-            'arrivee' => $arrivee,
-            'depart' => $depart,
-        ]);
-
-        if ((int) $requete->fetchColumn() > 0) {
+        if ((int) ($comptes['fermetures'] ?? 0) > 0) {
             $erreurs[] = 'Le bungalow est fermé pendant cette période.';
         }
 
-        // 7. Retourner le résultat.
         return [
-            'disponible' => count($erreurs) === 0,
+            'disponible' => $erreurs === [],
             'erreurs' => $erreurs,
         ];
     }
