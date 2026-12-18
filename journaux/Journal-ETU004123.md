@@ -20,7 +20,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
 | 1 |18/12 11h30| 1 |disponibilité |a9d3e4f |Ylang 14/01/2027: deja reserver | Pour verifier la disponibilite d'un Bungalow il ne faut surtout pas oublier de verifier si sa date de depart est aussi une date valide |
 | 2 |18/12 13h15 | 2 | Remis, taxe et acompte  | 3f99bd2 | Pour Ylang le bungalow Ylang coûte 120 000 Ar par nuit donc on test 8 nuits :Comme le séjour dure 8 nuits, le client bénéficie de 10 % de remise:1 032 000 × 10 % = 103 200 Ar avec Net après remise :1 032 000 − 103 200 = 928 800 Ar, la taxe est de 2 000 Ar par adulte et par nuit, limitée à 7 nuits:2 × 2 000 × 7 = 28 000 Ar en total: 928 800 + 28 000 = 956 800 Ar avec l'acompte représente 30 % du net : 928 800 × 30 % = 278 640 Ar.Puisqu'elle est arondi au millieu supérieur on devrait avoir 279 000 Ar | L'arrondi au millier supérieur est asser compliquer a calculer |
-| 3 | | | | | | |
+| 3 | 18/12 15h30 | 3 | reservation sur | 0b651a5 | reservation Ylang le 01/02/2027 jusqu'au 05/02/2027 la reservation a ete accorder | La reservation ne peut pas etre accepter si la chambre n'est pas disponible, la date valide, le sejour minimal, capaciter non depasser, devie recalculer |
 
 ## Relectures croisées
 

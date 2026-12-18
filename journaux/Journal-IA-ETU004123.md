@@ -21,8 +21,8 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | 0 | *(exemple)* 11h10 | Assistant X, modèle Y | Condition de chevauchement de deux périodes | Modifiée | `<=` remplacé par `<` après le tableau à la main | Tableau de l'énoncé : 4 cas sur 4 | `a1b2c3d` |
 | 1 |11h35 |Chatgpt |Genere la class disponibilite | Les fonctions de verifiction de disponibilite| | Ylang 14/01/2027: deja reserver | a9d3e4f |
 | 2 |13h 30 |Chatgpt | generer les class CalculRemise,Taxe et Acompe| Arrondissement millieu superieur garder, assembler tout les devie dans une seul class: rejeter | separer la class devie en 4 partie dofferent |sejour de longue duree:reservtion Ylang, le bungalow Ylang coûte 120 000 Ar par nuit donc on test 8 nuits :Comme le séjour dure 8 nuits, le client bénéficie de 10 % de remise:1 032 000 × 10 % = 103 200 Ar avec Net après remise :1 032 000 − 103 200 = 928 800 Ar, la taxe est de 2 000 Ar par adulte et par nuit, limitée à 7 nuits:2 × 2 000 × 7 = 28 000 Ar en total: 928 800 + 28 000 = 956 800 Ar avec l'acompte représente 30 % du net : 928 800 × 30 % = 278 640 Ar.Puisqu'elle est arondi au millieu supérieur on devrait avoir 279 000 Ar |3f99bd2 |
-| 3 | | | | | | | |
-
+| 3 | 14h30 | Chatgpt  | Avec ses donnees et ses conditions pour les remis, taxe et acompte combien doit etre le prix du sejours| pour l'example precedant 278 640 Ar |  arondir au millieu pour donner 279 000 Ar| reservation pour le bungalow Ylang pendant 8jours | 3f99bd2 |
+| 4 | 15h30 | Chatgpt | Comment faire pour faire une reservation sur | Reponce garder :ajouter POST /reserver | Changer 'reservable' => false en 'reservable' => true sur devis dans index | reservation Ylang le 01/02/2027 jusqu'au 05/02/2027 la reservation a ete accorder | 0b651a5 |
 ## Bilan personnel (trois à cinq lignes)
 
 1. Un cas où l'IA s'est trompée, et comment vous l'avez repéré :
