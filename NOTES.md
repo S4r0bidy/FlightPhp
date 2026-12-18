@@ -9,7 +9,7 @@
 |---|---|---|
 | 1 | 65% | 35% |
 | 2 | 45% | 55% |
-| 3 | | |
+| 3 | 45% | 55% |
 
 ## Architecture choisie
 
@@ -24,6 +24,15 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 - `PrixNuits.php` : calcule le prix de chaque nuit avec la majoration week-end (R6) et le prix de toutes les nuits d'un séjour.
 
 - `SejourMinimal.php` : calcule le minimum de nuits (5, 3 ou 1) et renvoie le refus si le séjour est trop court (R7).
+
+- `CalculAcompte.php` : calcule l'acompte (30 % du net arrondi au millier supérieur, ou net entier si arrivée dans moins de 7 jours).
+
+- `CalculDevis.php` : assemble le devis complet (nuits, sous-total, remise, net, taxe, total, acompte) en utilisant les autres classes.
+
+- `CalculRemise.php` : calcule la remise de longue durée et la remise de fidélité, puis retient la plus forte.
+
+- `CalculTaxe.php` : calcule la taxe de séjour (2 000 Ar par adulte et par nuit, sur 7 nuits max).
+
 
 ## Cas limites repérés (au moins 5)
 
@@ -77,6 +86,19 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 
     Dans de la saison tarifaire dans laquelle se trouve la date d'arrivée il y a une pénalité d'annulation qui dépend de la saison du séjour, et pas uniquement du nombre de jours avant l'arrivée.
     Dans la haute saison la penaliter est doubler
+
+6. **Question 6.** Pourquoi supprimer la ligne (DELETE) serait une erreur pour la gérante ? Citez deux informations perdues.
+
+    Supprimer la ligne efface : (1) la pénalité, le remboursement et la date d'annulation (trace financière), et (2) l'historique des séjours terminés du client (nécessaire pour la remise de fidélité R9).
+
+7. **Question 7.** Entre « vérifier la disponibilité » et « insérer », deux clients peuvent se croiser. Dessinez la séquence d'événements qui produit une double réservation, puis expliquez en quoi BEGIN IMMEDIATE l'empêche.
+
+    - Client A vérifie la disponibilité → libre.
+    - Client B vérifie la disponibilité → libre (A n'a pas encore inséré).
+    - Client A insère sa réservation.
+    - Client B insère sa réservation → double réservation.
+
+    BEGIN IMMEDIATE prend le verrou d'écriture SQLite avant la lecture. Quand B tente son BEGIN IMMEDIATE, il attend que A ait fait COMMIT ou ROLLBACK. La vérification de B voit alors la réservation de A et refuse l'insertion.
 
 ## Bogue le plus instructif
 

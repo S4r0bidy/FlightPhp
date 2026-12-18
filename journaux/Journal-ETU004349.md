@@ -31,7 +31,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 |---|---|---|---|
 | 1 | `5788bea` | Relecture de `Disponibilite` : la condition `debut < depart AND fin > arrivee` couvre bien le chevauchement d'une nuit, avec les mêmes bornes `[debut, fin[` pour les fermetures. Les fermetures sont comptées dans la même requête que les réservations, et l'option `$idReservation` est prête pour modifier un séjour. Vérifié : Ylang 14→16 janv. refusé, 16→18 janv. accepté ; Vanille 27 févr.→1 mars accepté, 2→4 mars refusé (fermeture). | — (aucune correction nécessaire) |
 | 2 | `980c4dd`, `4f490a2` | Relecture de R8 à R12 (`CalculRemise`, `CalculTaxe`, `CalculAcompte`, `CalculDevis`). Les formules sont justes : plus forte remise (égalité → durée), 10 % dès 7 nuits, 15 % dès 14 nuits, fidélité 5 % / 8 % sans majuscules ni espaces autour de l'email, taxe 2 000 Ar par adulte sur 7 nuits max et jamais remisée, acompte 30 % arrondi au millier supérieur plafonné au net, net entier si arrivée dans moins de 7 jours. Trois défauts trouvés : `public/index.php` ne chargeait pas `CalculDevis` (erreur 500 sur tout devis valide) et le contrôle R7 avait disparu ; `CalculDevis` affichait le nombre de nuits comme un montant (« 3 Ar ») ; `reservable` devait rester à `false` tant que `POST /reserver` n'existe pas. | `e0d25e7` (import ajouté, R7 restauré avec R2, libellé « 3 nuit(s) », `reservable` à `false`) |
-| 3 | | | |
+| 3 | `0b651a5` | Relecture du code d'annulation (R13, R14) et de réservation sûre (R9, R15) : vérification du WHERE dans l'UPDATE, des seuils doublés en haute saison, du BEGIN IMMEDIATE et du filtre statut = 'CONFIRMEE' dans Disponibilite |  |
 
 ## Étiquettes de fin de niveau posées par moi
 
