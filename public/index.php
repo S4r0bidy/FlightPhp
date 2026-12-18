@@ -6,7 +6,9 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
 use Bungalows\CalculDevis;
+use Bungalows\Dates;
 use Bungalows\Disponibilite;
+use Bungalows\Saison;
 use Bungalows\SejourMinimal;
 use Bungalows\ValidationDemande;
 
@@ -200,23 +202,28 @@ Flight::route('POST /annuler/@id', function ($id) {
         page([
             'saisie' => [],
             'resultat' => [
-                'erreurs' => ['Date invalide pour annulation.'],
+                'erreurs' => ['Annulation impossible : sejour termine.'],
                 'lignes' => [],
                 'detail' => [],
                 'reservable' => false,
             ],
+            'message' => ['type' => 'erreur', 'texte' => 'Annulation impossible : sejour termine.'],
         ]);
         return;
     }
 
-    // 4. Calcul de la pénalité (R13).
+    // 4. Calcul de la pénalité (R13, R14).
+    // R14 : si la nuit d'arrivée est de haute saison, les seuils sont doublés.
     $joursAvant = Dates::ecartJours($jour, $reservation['arrivee']);
+    $hauteSaison = Saison::estHaute($reservation['arrivee']);
+    $facteur = $hauteSaison ? 2 : 1;
+
     $pourcentagePenalite = 0;
-    if ($joursAvant >= 14) {
+    if ($joursAvant >= 14 * $facteur) {
         $pourcentagePenalite = 0;
-    } elseif ($joursAvant >= 7) {
+    } elseif ($joursAvant >= 7 * $facteur) {
         $pourcentagePenalite = 30;
-    } elseif ($joursAvant >= 2) {
+    } elseif ($joursAvant >= 2 * $facteur) {
         $pourcentagePenalite = 70;
     } else {
         $pourcentagePenalite = 100;
@@ -228,8 +235,13 @@ Flight::route('POST /annuler/@id', function ($id) {
     // 5. Mise à jour logique (R14) : statut -> ANNULEE, enregistrement pénalités et date.
     $db->beginTransaction();
     try {
-        $db->prepare("UPDATE reservation SET statut = 'ANNULEE', penalite = :penalite, remboursement = :remboursement, annulee_le = :date")
-            ->execute([':penalite' => $penalite, ':remboursement' => $remboursement, ':date' => $jour]);
+        $db->prepare("UPDATE reservation SET statut = 'ANNULEE', penalite = :penalite, remboursement = :remboursement, annulee_le = :date WHERE id = :id")
+            ->execute([
+                ':penalite' => $penalite,
+                ':remboursement' => $remboursement,
+                ':date' => $jour,
+                ':id' => (int) $id,
+            ]);
         $db->commit();
     } catch (\Exception $e) {
         $db->rollBack();
@@ -243,7 +255,11 @@ Flight::route('POST /annuler/@id', function ($id) {
             'lignes' => [],
             'detail' => [],
             'reservable' => false,
-            'message' => ['type' => 'ok', 'texte' => 'Annulation effectuée. Pénalité : ' . $penalite . ' Ar, Remboursement : ' . $remboursement . ' Ar, Reste dû : ' . $resteDue . ' Ar.'],]
+        ],
+        'message' => [
+            'type' => 'ok',
+            'texte' => 'Annulation effectuee. Penalite : ' . $penalite . ' Ar, Remboursement : ' . $remboursement . ' Ar, Reste du : ' . $resteDue . ' Ar.',
+        ],
     ]);
 });
 
