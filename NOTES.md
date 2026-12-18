@@ -8,7 +8,7 @@
 | Niveau | Personne A | Personne B |
 |---|---|---|
 | 1 | 65% | 35% |
-| 2 | | |
+| 2 | 45% | 55% |
 | 3 | | |
 
 ## Architecture choisie
@@ -19,11 +19,11 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 
 - `Disponibilite.php` : vérifie qu'un bungalow est libre sur la période (R2), en comptant les réservations CONFIRMEE et les fermetures en conflit.
 
-- Saison.php : donne le coefficient de saison d'une nuit (R5) — haute 150, moyenne 120, basse 100.
+- `Saison.php` : donne le coefficient de saison d'une nuit (R5) — haute 150, moyenne 120, basse 100.
 
-- PrixNuits.php : calcule le prix de chaque nuit avec la majoration week-end (R6) et le prix de toutes les nuits d'un séjour.
+- `PrixNuits.php` : calcule le prix de chaque nuit avec la majoration week-end (R6) et le prix de toutes les nuits d'un séjour.
 
-- SejourMinimal.php : calcule le minimum de nuits (5, 3 ou 1) et renvoie le refus si le séjour est trop court (R7).
+- `SejourMinimal.php` : calcule le minimum de nuits (5, 3 ou 1) et renvoie le refus si le séjour est trop court (R7).
 
 ## Cas limites repérés (au moins 5)
 
@@ -55,7 +55,7 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
         Cas 4 : P1 = P2 = 10──12      → nuits 10 et 11 communes    → oui
 
 
-2. **Question 2 (à noter dans `NOTES.md`).** Pourquoi la disponibilité doit-elle accepter une arrivée le jour d'un départ ? Donnez un exemple de la vie réelle.
+2. **Question 2.** Pourquoi la disponibilité doit-elle accepter une arrivée le jour d'un départ ? Donnez un exemple de la vie réelle.
 
     Un séjour occupe les nuits de `[arrivée, départ[`. La nuit du départ n'est donc pas occupée. Une arrivée le jour d'un départ ne crée pas de nuit commune, donc pas de conflit.
 
@@ -63,6 +63,14 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 
     Dans le code, la condition depart > arrivee (14 > 14) est fausse, donc Disponibilite::verifier() ne compte aucun conflit.
 
+
+3. **Question 3.**  Dans l'exemple C, la remise de fidélité est écartée. Dans l'exemple E, elle n'existe pas du tout. Expliquez la différence entre « non cumulable » (R10) et « non applicable » (R9).
+
+    Dans C, la remise de fidélité existe : Faly a 5 séjours terminés, donc 8 % sont possibles. Mais le séjour dure 7 nuits, donc la remise longue durée (10 %) s'applique aussi. La règle R10 dit qu'on garde une seule remise, la plus forte. La fidélité est donc « non cumulable » : elle est possible, mais on l'écarte. Dans E, le séjour a une nuit de haute saison. La règle R9 dit que la fidélité ne s'applique jamais dans ce cas. Elle est donc « non applicable » : elle n'existe pas pour ce séjour, même si Faly a assez de séjours.
+
+4. **Question 4.** Dans l'exemple F, la taxe est de 28 000 Ar pour 14 nuits. Pourquoi ?
+
+    La taxe est de 2 000 Ar par adulte et par nuit, mais seulement sur 7 nuits au maximum par adulte. Dans F, il y a 2 adultes (valeur par défaut) : 2 adultes × 7 nuits × 2 000 Ar = 28 000 Ar. Les 7 nuits suivantes ne sont pas taxées. Sans le plafond, on aurait eu 2 × 14 × 2 000 = 56 000 Ar.
 
 ## Bogue le plus instructif
 
