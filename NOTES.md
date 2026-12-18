@@ -87,6 +87,19 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
     Dans de la saison tarifaire dans laquelle se trouve la date d'arrivée il y a une pénalité d'annulation qui dépend de la saison du séjour, et pas uniquement du nombre de jours avant l'arrivée.
     Dans la haute saison la penaliter est doubler
 
+6. **Question 6.** Pourquoi supprimer la ligne (DELETE) serait une erreur pour la gérante ? Citez deux informations perdues.
+
+    Supprimer la ligne efface : (1) la pénalité, le remboursement et la date d'annulation (trace financière), et (2) l'historique des séjours terminés du client (nécessaire pour la remise de fidélité R9).
+
+7. **Question 7.** Entre « vérifier la disponibilité » et « insérer », deux clients peuvent se croiser. Dessinez la séquence d'événements qui produit une double réservation, puis expliquez en quoi BEGIN IMMEDIATE l'empêche.
+
+    - Client A vérifie la disponibilité → libre.
+    - Client B vérifie la disponibilité → libre (A n'a pas encore inséré).
+    - Client A insère sa réservation.
+    - Client B insère sa réservation → double réservation.
+
+    BEGIN IMMEDIATE prend le verrou d'écriture SQLite avant la lecture. Quand B tente son BEGIN IMMEDIATE, il attend que A ait fait COMMIT ou ROLLBACK. La vérification de B voit alors la réservation de A et refuse l'insertion.
+
 ## Bogue le plus instructif
 
 Cinq lignes : le symptôme, la cause, la correction.
