@@ -72,6 +72,12 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 
     La taxe est de 2 000 Ar par adulte et par nuit, mais seulement sur 7 nuits au maximum par adulte. Dans F, il y a 2 adultes (valeur par défaut) : 2 adultes × 7 nuits × 2 000 Ar = 28 000 Ar. Les 7 nuits suivantes ne sont pas taxées. Sans le plafond, on aurait eu 2 × 14 × 2 000 = 56 000 Ar.
 
+
+5. **Question 5.** Une arrivée le 14 juillet 2027 (saison moyenne) et une arrivée le 15 juillet 2027 (haute saison), annulées 13 jours avant, ont des pénalités différentes (30 % et 70 %). Pourquoi ?
+
+    Dans de la saison tarifaire dans laquelle se trouve la date d'arrivée il y a une pénalité d'annulation qui dépend de la saison du séjour, et pas uniquement du nombre de jours avant l'arrivée.
+
+    
 ## Bogue le plus instructif
 
 Cinq lignes : le symptôme, la cause, la correction.
