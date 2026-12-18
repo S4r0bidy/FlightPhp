@@ -166,10 +166,10 @@ Avant de coder, complétez ce tableau à la main :
 
 | Période 1 | Période 2 | Chevauchement ? |
 |---|---|---|
-| 10 → 14 janvier | 14 → 16 janvier | |
-| 10 → 14 janvier | 13 → 15 janvier | |
-| 10 → 20 janvier | 12 → 13 janvier | |
-| 10 → 12 janvier | 10 → 12 janvier | |
+| 10 → 14 janvier | 14 → 16 janvier | Non (le 14 est seulement la nuit d'arrivée de la période 2 ; la période 1 s'arrête la veille au soir)|
+| 10 → 14 janvier | 13 → 15 janvier | Oui (nuit du 13 en commun) |
+| 10 → 20 janvier | 12 → 13 janvier | Oui (nuit du 12 en commun) |
+| 10 → 12 janvier | 10 → 12 janvier | Oui (nuits du 10 et du 11 en commun) |
 
 **Question 1.** Quelle condition unique, avec deux comparaisons, couvre les quatre cas ? Un dessin de deux segments sur une droite aide beaucoup.
 
