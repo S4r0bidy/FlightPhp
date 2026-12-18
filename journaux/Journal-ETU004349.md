@@ -19,7 +19,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 |---|---|---|---|---|---|---|
 | 1 | 18/12 11h31 | 1 | Validation de la demande : dates (R1), capacité (R3), durée et adultes (R4) | `10dd9a9` | Vanille 2/4 : demande acceptable ; Ylang 2/1 : refus de capacité ; 31 nuits : refus ; arrivée passée : refus ; date invalide : refus de date seul | R à S |
 | 2 | 18/12 13h19 | 2 | Saisons, week-end, séjour minimal et prix des nuits (R5 à R7) | `832f469` | Vanille 4→7 févr. 2027 : 612 000 Ar ; Vanille 13→18 juil. 2027 : 1 350 000 Ar ; 24→27 déc. refus (5 nuits min) ; 14→16 juil. refus (3 nuits min) ; 20→23 déc. accepté | Relecture : `estWeekEnd` testait vendredi/samedi, corrigé en samedi/dimanche (format `N` = 6 et 7) |
-| 3 | | | | | | |
+| 3 | 18/12 14h15 | 2 | Vérification de R8 à R12 et corrections : import de `CalculDevis`, retour du contrôle R7 avec R2, libellé « Nombre de nuits » dans le devis | `e0d25e7` | Exemples A à H conformes ; `  FALY@exemple.mg ` reconnu (8 %) ; acompte 7 jours avant = 30 %, 6 jours = net entier ; 24 → 27 déc. refusé (5 nuits minimum) ; 14 → 16 juil. refusé (3 nuits minimum) | Sans l'import, tout devis valide renvoyait une erreur 500. Le contrôle R7 avait disparu au commit `4f490a2` |
 
 ## Relectures croisées
 
