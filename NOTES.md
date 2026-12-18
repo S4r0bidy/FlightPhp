@@ -76,8 +76,8 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 5. **Question 5.** Une arrivée le 14 juillet 2027 (saison moyenne) et une arrivée le 15 juillet 2027 (haute saison), annulées 13 jours avant, ont des pénalités différentes (30 % et 70 %). Pourquoi ?
 
     Dans de la saison tarifaire dans laquelle se trouve la date d'arrivée il y a une pénalité d'annulation qui dépend de la saison du séjour, et pas uniquement du nombre de jours avant l'arrivée.
+    Dans la haute saison la penaliter est doubler
 
-    
 ## Bogue le plus instructif
 
 Cinq lignes : le symptôme, la cause, la correction.
