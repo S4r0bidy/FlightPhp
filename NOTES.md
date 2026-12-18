@@ -44,11 +44,15 @@ Classes créées dans `src/` et rôle de chacune (une ligne par classe).
       debut1 < fin2  ET  debut2 < fin1
 
 
-      P1 :  10──11──12──13──14──15──16
-      Cas 1 : P2 commence à 14      → aucune nuit commune        → non
-      Cas 2 : P2 = 13──14──15       → nuit 13 commune             → oui
-      Cas 3 : P1 = 10────────────20, P2 = 12──13 → nuit 12 commune → oui
-      Cas 4 : P1 = P2 = 10──12      → nuits 10 et 11 communes    → oui
+        P1 :  10──11──12──13──14──15──16
+
+        Cas 1 : P2 commence à 14      → aucune nuit commune        → non
+
+        Cas 2 : P2 = 13──14──15       → nuit 13 commune             → oui
+
+        Cas 3 : P1 = 10────────────20, P2 = 12──13 → nuit 12 commune → oui
+        
+        Cas 4 : P1 = P2 = 10──12      → nuits 10 et 11 communes    → oui
 
 
 2. **Question 2 (à noter dans `NOTES.md`).** Pourquoi la disponibilité doit-elle accepter une arrivée le jour d'un départ ? Donnez un exemple de la vie réelle.
