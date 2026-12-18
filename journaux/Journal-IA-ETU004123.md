@@ -33,5 +33,5 @@ Grace a l'IA je pense avoir compris le fonctionement des arrondis
 
 ## Déclaration
 
-- [ ] Ce journal est complet : tous les usages de l'IA qui ont influencé mon travail y figurent.
+- [x] Ce journal est complet : tous les usages de l'IA qui ont influencé mon travail y figurent.
 - [ ] Je peux expliquer l'ensemble du code livré.

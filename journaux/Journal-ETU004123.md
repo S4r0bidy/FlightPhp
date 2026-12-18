@@ -28,9 +28,9 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 | Niveau | Hash relu | Remarque faite à l'autre | Suite donnée (hash) |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | `10dd9a9`| Validation de la demande marche correctement | aucun|
+| 2 | `832f469` | Saisons, week-end, séjour minimal on ete bien adapter au code remise, taxe et acompte que j'ai fais  | aucun |
+| 3 | `6ee5833` | Annulation: la penaliter d'annulation et le fait que la penaliter double la haute saison marche | aucun |
 
 ## Étiquettes de fin de niveau posées par moi
 
