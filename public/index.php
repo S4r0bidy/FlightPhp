@@ -6,6 +6,8 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
 use Bungalows\Disponibilite;
+use Bungalows\PrixNuits;
+use Bungalows\SejourMinimal;
 use Bungalows\ValidationDemande;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -55,6 +57,7 @@ function jourDuFormulaire(): string
 Flight::route('GET /', fn () => page());
 
 // Niveau 1 (personne A) : validation de la demande (R1, R3, R4).
+// Niveau 2 (personne A) : séjour minimal (R7) et prix des nuits (R5, R6).
 Flight::route('POST /devis', function () {
     $d = demande();
     $jour = jourDuFormulaire();
@@ -64,14 +67,17 @@ Flight::route('POST /devis', function () {
     $bungalow = $stmt->fetch() ?: null;
 
     $erreurs = ValidationDemande::valider($d, $bungalow, $jour);
-    // R2 : la disponibilité n'est contrôlée que si la demande est valide.
+    // R7 et R2 : contrôlés seulement si la demande est valide.
     if ($erreurs === []) {
         $disponibilite = (new Disponibilite($db))->verifier(
             $d['id_bungalow'],
             $d['arrivee'],
             $d['depart']
         );
-        $erreurs = $disponibilite['erreurs'];
+        $erreurs = array_merge(
+            SejourMinimal::valider($d['arrivee'], $d['depart']),
+            $disponibilite['erreurs']
+        );
     }
     $saisie = $d + ['jour' => $jour];
 
@@ -83,12 +89,24 @@ Flight::route('POST /devis', function () {
         return;
     }
 
+    // R5, R6 : prix de chaque nuit et sous-total.
+    $prixNuits = PrixNuits::prixNuits((int) $bungalow['prix_base'], $d['arrivee'], $d['depart']);
+    $detail = [];
+    $sousTotal = 0;
+    foreach ($prixNuits as $nuit => $prix) {
+        $detail[] = [$nuit, $prix];
+        $sousTotal += $prix;
+    }
+
     page([
         'saisie' => $saisie,
         'resultat' => [
             'erreurs' => [],
-            'lignes' => [['Demande', 'Demande acceptable']],
-            'detail' => [],
+            'lignes' => [
+                ['Nuits', count($prixNuits) . ' nuit(s)'],
+                ['Sous-total', $sousTotal],
+            ],
+            'detail' => $detail,
             'reservable' => false,
         ],
     ]);
