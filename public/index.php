@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\ValidationDemande;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -52,8 +53,39 @@ function jourDuFormulaire(): string
 
 Flight::route('GET /', fn () => page());
 
+// Niveau 1 (personne A) : validation de la demande (R1, R3, R4).
+Flight::route('POST /devis', function () {
+    $d = demande();
+    $jour = jourDuFormulaire();
+    $db = Base::ouvrir();
+    $stmt = $db->prepare('SELECT id, nom, capacite, prix_base FROM bungalow WHERE id = :id');
+    $stmt->execute([':id' => $d['id_bungalow']]);
+    $bungalow = $stmt->fetch() ?: null;
+
+    $erreurs = ValidationDemande::valider($d, $bungalow, $jour);
+    $saisie = $d + ['jour' => $jour];
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => ['erreurs' => $erreurs, 'lignes' => [], 'detail' => [], 'reservable' => false],
+        ]);
+        return;
+    }
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => [],
+            'lignes' => [['Demande', 'Demande acceptable']],
+            'detail' => [],
+            'reservable' => false,
+        ],
+    ]);
+});
+
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-//   POST /devis          calcule et affiche le devis, ou les refus
+//   POST /devis          disponibilité (R2), puis niveau 2 (tarification)
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
