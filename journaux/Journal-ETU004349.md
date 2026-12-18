@@ -27,7 +27,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 | Niveau | Hash relu | Remarque faite à l'autre | Suite donnée (hash) |
 |---|---|---|---|
-| 1 | | | |
+| 1 | `5788bea` | Relecture de `Disponibilite` : la condition `debut < depart AND fin > arrivee` couvre bien le chevauchement d'une nuit, avec les mêmes bornes [debut, fin[ pour les fermetures. Les fermetures sont comptées dans la même requête que les réservations, et l'option `$idReservation` est prête pour modifier un séjour. Vérifié : Ylang 14→16 janv. refusé, 16→18 janv. accepté ; Vanille 27 févr.→1 mars accepté, 2→4 mars refusé (fermeture). | — (aucune correction nécessaire) |
 | 2 | | | |
 | 3 | | | |
 
@@ -35,6 +35,6 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
-| 1 | `niveau-1` | |
+| 1 | `niveau-1` |`9f7f171` |
 | 2 | `niveau-2` | |
 | 3 | `niveau-3` | |
