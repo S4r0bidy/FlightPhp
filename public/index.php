@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-// Lancer : php -S localhost:8000 -t public   (depuis le dossier du projet)
+// Lancer : php -S localhost:8000 -t public
+// Depuis le dossier du projet.
+
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
@@ -15,18 +17,24 @@ use Bungalows\ValidationDemande;
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
 /**
- * Affiche la page. Variables transmises à la vue (toutes facultatives) :
- *   saisie    : tableau des champs du formulaire, pour les réafficher
- *   resultat  : ['erreurs' => [textes], 'lignes' => [[libellé, valeur], ...],
- *                'detail' => [[nuit, prix], ...], 'reservable' => true|false]
- *   message   : ['type' => 'ok' | 'erreur', 'texte' => '...']
+ * Affiche la page principale.
  */
 function page(array $extra = []): void
 {
     $db = Base::ouvrir();
+
     Flight::render('accueil', $extra + [
-        'bungalows' => $db->query('SELECT * FROM bungalow ORDER BY id')->fetchAll(),
-        'reservations' => $db->query('SELECT r.*, b.nom AS bungalow FROM reservation r JOIN bungalow b ON b.id = r.id_bungalow ORDER BY r.arrivee, r.id')->fetchAll(),
+        'bungalows' => $db->query(
+            'SELECT * FROM bungalow ORDER BY id'
+        )->fetchAll(),
+
+        'reservations' => $db->query("
+            SELECT r.*, b.nom AS bungalow
+            FROM reservation r
+            JOIN bungalow b ON b.id = r.id_bungalow
+            ORDER BY r.arrivee, r.id
+        ")->fetchAll(),
+
         'jour' => jourDuFormulaire(),
         'saisie' => [],
         'resultat' => null,
@@ -34,10 +42,13 @@ function page(array $extra = []): void
     ]);
 }
 
-/** Lit les champs du formulaire de demande de séjour. */
+/**
+ * Lit les champs du formulaire.
+ */
 function demande(): array
 {
     $d = Flight::request()->data;
+
     return [
         'id_bungalow' => (int) $d->id_bungalow,
         'nom_client' => trim((string) $d->nom_client),
@@ -49,18 +60,36 @@ function demande(): array
     ];
 }
 
-/** Date du jour du formulaire (simulation). Par défaut : la vraie date du jour. */
+/**
+ * Récupère le jour de simulation.
+ */
 function jourDuFormulaire(): string
 {
-    $jour = (string) (Flight::request()->data->jour ?: Flight::request()->query->jour);
+    $jour = (string) (
+        Flight::request()->data->jour
+        ?: Flight::request()->query->jour
+    );
+
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
+/*
+|--------------------------------------------------------------------------
+| PAGE D'ACCUEIL
+|--------------------------------------------------------------------------
+*/
+
 Flight::route('GET /', fn () => page());
 
-// Niveau 1 (personne A) : validation de la demande (R1, R3, R4).
-// Niveau 2 (personne A) : séjour minimal (R7) et prix des nuits (R5, R6).
-Flight::route('POST /devis', function () {
+/*
+|--------------------------------------------------------------------------
+| POST /devis
+|--------------------------------------------------------------------------
+| Validation, disponibilité et calcul du devis.
+|--------------------------------------------------------------------------
+*/
+
+Flight::route('POST /devis', function (): void {
     $d = demande();
     $jour = jourDuFormulaire();
     $db = Base::ouvrir();
@@ -73,7 +102,7 @@ Flight::route('POST /devis', function () {
     ");
 
     $stmt->execute([
-        ':id' => $d['id_bungalow'],
+        'id' => $d['id_bungalow'],
     ]);
 
     $bungalow = $stmt->fetch() ?: null;
@@ -101,7 +130,7 @@ Flight::route('POST /devis', function () {
         return;
     }
 
-    // 3. Séjour minimal (R7) et disponibilité (R2), ensemble.
+    // 3. Vérification du séjour minimal et de la disponibilité.
     $disponibilite = new Disponibilite($db);
 
     $verification = $disponibilite->verifier(
@@ -111,7 +140,10 @@ Flight::route('POST /devis', function () {
     );
 
     $erreurs = array_merge(
-        SejourMinimal::valider($d['arrivee'], $d['depart']),
+        SejourMinimal::valider(
+            $d['arrivee'],
+            $d['depart']
+        ),
         $verification['erreurs']
     );
 
@@ -139,6 +171,7 @@ Flight::route('POST /devis', function () {
     );
 
     // 5. Affichage du devis.
+    // Le devis est valide : le bouton de réservation peut apparaître.
     page([
         'saisie' => $saisie,
         'resultat' => [
@@ -151,74 +184,104 @@ Flight::route('POST /devis', function () {
             'taxe' => $devis['taxe'],
             'total' => $devis['total'],
             'acompte' => $devis['acompte'],
-            // La route POST /reserver n'existe pas encore (niveau 3).
-            'reservable' => false,
+            'reservable' => true,
         ],
     ]);
 });
 
-// Niveau 3 (personne A) : annulation (R13, R14) et réservation sûre.
-// Route : POST /annuler/@id
+/*
+|--------------------------------------------------------------------------
+| POST /annuler/@id
+|--------------------------------------------------------------------------
+| Annulation d'une réservation : R13 et R14.
+|--------------------------------------------------------------------------
+*/
 
-Flight::route('POST /annuler/@id', function ($id) {
+Flight::route('POST /annuler/@id', function ($id): void {
     $d = Flight::request()->data;
     $jour = $d->jour ?? jourDuFormulaire();
     $db = Base::ouvrir();
 
-    // 1. Récupération de la réservation à annuler.
-    $stmt = $db->prepare("SELECT r.*, b.nom AS bungalow FROM reservation r JOIN bungalow b ON b.id = r.id_bungalow WHERE r.id = :id");
-    $stmt->execute([':id' => $id]);
+    // 1. Récupération de la réservation.
+    $stmt = $db->prepare("
+        SELECT r.*, b.nom AS bungalow
+        FROM reservation r
+        JOIN bungalow b ON b.id = r.id_bungalow
+        WHERE r.id = :id
+    ");
+
+    $stmt->execute([
+        'id' => $id,
+    ]);
+
     $reservation = $stmt->fetch() ?: null;
 
     if ($reservation === null) {
         page([
-            'saisie' => [],
             'resultat' => [
                 'erreurs' => ['Réservation inconnue.'],
                 'lignes' => [],
                 'detail' => [],
                 'reservable' => false,
             ],
+            'message' => [
+                'type' => 'erreur',
+                'texte' => 'Réservation inconnue.',
+            ],
         ]);
+
         return;
     }
 
-    // 2. Vérification : déjà annulée ?
+    // 2. Vérification du statut.
     if ($reservation['statut'] === 'ANNULEE') {
         page([
-            'saisie' => [],
             'resultat' => [
                 'erreurs' => ['Cette réservation est déjà annulée.'],
                 'lignes' => [],
                 'detail' => [],
                 'reservable' => false,
             ],
+            'message' => [
+                'type' => 'erreur',
+                'texte' => 'Cette réservation est déjà annulée.',
+            ],
         ]);
+
         return;
     }
 
-    // 3. Vérification : date d'annulation >= départ ?
+    // 3. Vérification de la date d'annulation.
     if ($reservation['depart'] <= $jour) {
         page([
-            'saisie' => [],
             'resultat' => [
-                'erreurs' => ['Annulation impossible : sejour termine.'],
+                'erreurs' => ['Annulation impossible : séjour terminé.'],
                 'lignes' => [],
                 'detail' => [],
                 'reservable' => false,
             ],
-            'message' => ['type' => 'erreur', 'texte' => 'Annulation impossible : sejour termine.'],
+            'message' => [
+                'type' => 'erreur',
+                'texte' => 'Annulation impossible : séjour terminé.',
+            ],
         ]);
+
         return;
     }
 
-    // 4. Calcul de la pénalité (R13, R14).
-    // R14 : si la nuit d'arrivée est de haute saison, les seuils sont doublés.
-    $joursAvant = Dates::ecartJours($jour, $reservation['arrivee']);
-    $hauteSaison = Saison::estHaute($reservation['arrivee']);
+    // 4. Calcul de la pénalité : R13 et R14.
+    // Si la nuit d'arrivée est en haute saison, les seuils sont doublés.
+    $joursAvant = Dates::ecartJours(
+        $jour,
+        $reservation['arrivee']
+    );
+
+    $hauteSaison = Saison::estHaute(
+        $reservation['arrivee']
+    );
+
     $facteur = $hauteSaison ? 2 : 1;
 
-    $pourcentagePenalite = 0;
     if ($joursAvant >= 14 * $facteur) {
         $pourcentagePenalite = 0;
     } elseif ($joursAvant >= 7 * $facteur) {
@@ -228,28 +291,52 @@ Flight::route('POST /annuler/@id', function ($id) {
     } else {
         $pourcentagePenalite = 100;
     }
-    $penalite = intdiv($reservation['net'] * $pourcentagePenalite + 50, 100);
-    $remboursement = max(0, $reservation['verse'] - $penalite);
-    $resteDue = max(0, $penalite - $reservation['verse']);
 
-    // 5. Mise à jour logique (R14) : statut -> ANNULEE, enregistrement pénalités et date.
+    $penalite = intdiv(
+        (int) $reservation['net'] * $pourcentagePenalite + 50,
+        100
+    );
+
+    $remboursement = max(
+        0,
+        (int) $reservation['verse'] - $penalite
+    );
+
+    $resteDue = max(
+        0,
+        $penalite - (int) $reservation['verse']
+    );
+
+    // 5. Mise à jour de la réservation.
     $db->beginTransaction();
+
     try {
-        $db->prepare("UPDATE reservation SET statut = 'ANNULEE', penalite = :penalite, remboursement = :remboursement, annulee_le = :date WHERE id = :id")
-            ->execute([
-                ':penalite' => $penalite,
-                ':remboursement' => $remboursement,
-                ':date' => $jour,
-                ':id' => (int) $id,
-            ]);
+        $stmt = $db->prepare("
+            UPDATE reservation
+            SET statut = 'ANNULEE',
+                penalite = :penalite,
+                remboursement = :remboursement,
+                annulee_le = :date
+            WHERE id = :id
+        ");
+
+        $stmt->execute([
+            'penalite' => $penalite,
+            'remboursement' => $remboursement,
+            'date' => $jour,
+            'id' => (int) $id,
+        ]);
+
         $db->commit();
-    } catch (\Exception $e) {
-        $db->rollBack();
+    } catch (\Throwable $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+
         throw $e;
     }
 
     page([
-        'saisie' => [],
         'resultat' => [
             'erreurs' => [],
             'lignes' => [],
@@ -258,12 +345,220 @@ Flight::route('POST /annuler/@id', function ($id) {
         ],
         'message' => [
             'type' => 'ok',
-            'texte' => 'Annulation effectuee. Penalite : ' . $penalite . ' Ar, Remboursement : ' . $remboursement . ' Ar, Reste du : ' . $resteDue . ' Ar.',
+            'texte' => 'Annulation effectuée. '
+                . 'Pénalité : ' . $penalite . ' Ar, '
+                . 'remboursement : ' . $remboursement . ' Ar, '
+                . 'reste dû : ' . $resteDue . ' Ar.',
         ],
     ]);
 });
 
-// Ligne ajoutée pour le niveau 3.
-//   POST /reserver       enregistre la réservation
-//   POST /annuler/@id    annule une réservation
+/*
+|--------------------------------------------------------------------------
+| POST /reserver
+|--------------------------------------------------------------------------
+| Enregistrement sécurisé de la réservation : R15.
+|--------------------------------------------------------------------------
+*/
+
+Flight::route('POST /reserver', function (): void {
+    $d = demande();
+    $jour = jourDuFormulaire();
+    $db = Base::ouvrir();
+
+    $transactionOuverte = false;
+
+    try {
+        // 1. Démarrage immédiat de la transaction SQLite.
+        // Cela réserve le droit d'écriture avant le contrôle
+        // de disponibilité et évite deux réservations simultanées.
+        $db->exec('BEGIN IMMEDIATE');
+        $transactionOuverte = true;
+
+        // 2. Récupération du bungalow.
+        $requete = $db->prepare("
+            SELECT id, nom, capacite, prix_base
+            FROM bungalow
+            WHERE id = :id
+        ");
+
+        $requete->execute([
+            'id' => $d['id_bungalow'],
+        ]);
+
+        $bungalow = $requete->fetch();
+
+        // 3. Validation complète de la demande.
+        $erreurs = ValidationDemande::valider(
+            $d,
+            $bungalow ?: null,
+            $jour
+        );
+
+        if ($erreurs !== []) {
+            $db->exec('ROLLBACK');
+            $transactionOuverte = false;
+
+            page([
+                'saisie' => $d + ['jour' => $jour],
+                'resultat' => [
+                    'reservable' => false,
+                    'erreurs' => $erreurs,
+                    'lignes' => [],
+                    'detail' => [],
+                ],
+            ]);
+
+            return;
+        }
+
+        // 4. Vérification du séjour minimal.
+        $erreursSejour = SejourMinimal::valider(
+            $d['arrivee'],
+            $d['depart']
+        );
+
+        if ($erreursSejour !== []) {
+            $db->exec('ROLLBACK');
+            $transactionOuverte = false;
+
+            page([
+                'saisie' => $d + ['jour' => $jour],
+                'resultat' => [
+                    'reservable' => false,
+                    'erreurs' => $erreursSejour,
+                    'lignes' => [],
+                    'detail' => [],
+                ],
+            ]);
+
+            return;
+        }
+
+        // 5. Vérification de disponibilité dans la transaction.
+        $disponibilite = new Disponibilite($db);
+
+        $controle = $disponibilite->verifier(
+            (int) $d['id_bungalow'],
+            $d['arrivee'],
+            $d['depart']
+        );
+
+        if (!$controle['disponible']) {
+            $db->exec('ROLLBACK');
+            $transactionOuverte = false;
+
+            page([
+                'saisie' => $d + ['jour' => $jour],
+                'resultat' => [
+                    'reservable' => false,
+                    'erreurs' => $controle['erreurs'],
+                    'lignes' => [],
+                    'detail' => [],
+                ],
+            ]);
+
+            return;
+        }
+
+        // 6. Recalcul du devis côté serveur.
+        // On ne fait jamais confiance aux montants envoyés par le formulaire.
+        $calculateur = new CalculDevis($db);
+
+        $devis = $calculateur->calculer(
+            $d,
+            $bungalow,
+            $jour
+        );
+
+        // 7. Enregistrement de la réservation.
+        // Le versement de l'acompte est simulé dans ce projet.
+        $insertion = $db->prepare("
+            INSERT INTO reservation (
+                id_bungalow,
+                nom_client,
+                email,
+                arrivee,
+                depart,
+                adultes,
+                enfants,
+                statut,
+                net,
+                taxe,
+                verse,
+                cree_le
+            ) VALUES (
+                :id_bungalow,
+                :nom_client,
+                :email,
+                :arrivee,
+                :depart,
+                :adultes,
+                :enfants,
+                'CONFIRMEE',
+                :net,
+                :taxe,
+                :verse,
+                :cree_le
+            )
+        ");
+
+        $insertion->execute([
+            'id_bungalow' => (int) $d['id_bungalow'],
+            'nom_client' => $d['nom_client'],
+            'email' => $d['email'],
+            'arrivee' => $d['arrivee'],
+            'depart' => $d['depart'],
+            'adultes' => (int) $d['adultes'],
+            'enfants' => (int) $d['enfants'],
+            'net' => (int) $devis['net'],
+            'taxe' => (int) $devis['taxe'],
+            'verse' => (int) $devis['acompte'],
+            'cree_le' => date('Y-m-d H:i:s'),
+        ]);
+
+        $idReservation = (int) $db->lastInsertId();
+
+        // 8. Validation définitive de la transaction.
+        $db->exec('COMMIT');
+        $transactionOuverte = false;
+
+        page([
+            'saisie' => [],
+            'message' => [
+                'type' => 'ok',
+                'texte' => 'Réservation confirmée avec succès. '
+                    . 'Référence interne : ' . $idReservation
+                    . '. Acompte enregistré : '
+                    . (int) $devis['acompte'] . ' Ar.',
+            ],
+        ]);
+
+    } catch (\Throwable $e) {
+        // En cas d'erreur, annulation complète de la transaction.
+        if ($transactionOuverte) {
+            $db->exec('ROLLBACK');
+        }
+
+        error_log(
+            'Erreur réservation : ' . $e->getMessage()
+        );
+
+        page([
+            'saisie' => $d + ['jour' => $jour],
+            'message' => [
+                'type' => 'erreur',
+                'texte' => 'Une erreur est survenue pendant la réservation. '
+                    . 'Veuillez réessayer.',
+            ],
+        ]);
+    }
+});
+
+/*
+|--------------------------------------------------------------------------
+| DÉMARRAGE DE FLIGHT
+|--------------------------------------------------------------------------
+*/
+
 Flight::start();
